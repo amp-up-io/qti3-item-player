@@ -205,9 +205,6 @@ export default {
         if (expression.getCardinality() !== 'single') {
           throw new QtiValidationException('Expressions must be cardinality="single"')
         }
-        if (!qtiProcessing.isBaseTypeNumeric(expression.getBaseType())) {
-          throw new QtiValidationException('Expressions must be a numeric base-type')
-        }
       })
     },
 
@@ -226,6 +223,11 @@ export default {
           this.setValue(qtiProcessing.nullValue())
           console.log('[Equal][Exp1][Exp2][Value]', (firstValue === null ? null : firstValue.valueOf()), (secondValue === null ? null : secondValue.valueOf()), this.getValue())
           return this.getValue()
+        }
+
+        if (!qtiProcessing.isBaseTypeNumeric(this.expressions[0].getBaseType()) ||
+            !qtiProcessing.isBaseTypeNumeric(this.expressions[1].getBaseType())) {
+          throw new QtiEvaluationException('Expressions must be a numeric base-type')
         }
 
         firstValue = new BigNumber(firstValue)
