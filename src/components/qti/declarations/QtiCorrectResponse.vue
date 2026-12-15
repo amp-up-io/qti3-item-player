@@ -16,6 +16,7 @@
  */
 import Vue from 'vue'
 import QtiValue from '@/components/qti/declarations/QtiValue'
+import { RecordField } from '@/shared/helpers/RecordField'
 import QtiValidationException from '@/components/qti/exceptions/QtiValidationException'
 
 Vue.component('qti-value', QtiValue)
@@ -80,8 +81,8 @@ export default {
 
             // Add the node if it has a proper base-type and field-identifier
             // Use field-identifier for the key.
-            if (node.isRecordFieldValue()) {
-              correctResponse.set(node.getFieldIdentifier(), node)
+            if (node.isRecordFieldValue() && !node.isNull()) {
+              correctResponse.set(node.getFieldIdentifier(), new RecordField(node.getFieldIdentifier(), node.getBaseType(), node.getValue()))
             }
             break
           case 'multiple':
@@ -99,6 +100,18 @@ export default {
             console.log('[CorrectResponse][Cardinality]: readChildren cardinality unhandled = ' + this.variableCardinality)
         }
       })
+
+      if (this.variableCardinality !== 'record') {
+        return correctResponse
+      }
+
+      // It's a record.  Test for odd correct response records with no fields.
+      if ((correctResponse !== null) && 
+          (correctResponse instanceof Map) &&
+          (correctResponse.size === 0)) {
+          // A record with no fields is null.
+        return null
+      }
 
       return correctResponse
     },

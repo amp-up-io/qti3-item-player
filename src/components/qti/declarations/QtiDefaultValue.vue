@@ -10,6 +10,7 @@
  */
 import Vue from 'vue'
 import QtiValue from '@/components/qti/declarations/QtiValue'
+import { RecordField } from '@/shared/helpers/RecordField'
 import QtiValidationException from '@/components/qti/exceptions/QtiValidationException'
 
 Vue.component('qti-value', QtiValue)
@@ -74,8 +75,13 @@ export default {
 
             // Add the node if it has a proper base-type and field-identifier
             // Use field-identifier for the key.
-            if (node.isRecordFieldValue()) {
-              defaultValue.set(node.getFieldIdentifier(), node)
+            //if (node.isRecordFieldValue()) {
+            //  defaultValue.set(node.getFieldIdentifier(), node)
+            //}
+            // Add the node if it has a proper base-type and field-identifier
+            // Use field-identifier for the key.
+            if (node.isRecordFieldValue() && !node.isNull()) {
+              defaultValue.set(node.getFieldIdentifier(), new RecordField(node.getFieldIdentifier(), node.getBaseType(), node.getValue()))
             }
             break
           case 'multiple':
@@ -93,6 +99,18 @@ export default {
             console.log('[DefaultValue][Cardinality]: readChildren cardinality unhandled = ' + this.variableCardinality)
         }
       })
+
+      if (this.variableCardinality !== 'record') {
+        return defaultValue
+      }
+
+      // It's a record.  Test for odd default value records with no fields.
+      if ((defaultValue !== null) && 
+          (defaultValue instanceof Map) &&
+          (defaultValue.size === 0)) {
+          // A record with no fields is null.
+        return null
+      }
 
       return defaultValue
     },

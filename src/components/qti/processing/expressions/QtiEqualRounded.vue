@@ -163,9 +163,6 @@ export default {
 
     validateExpressions () {
       this.$children.forEach((expression) => {
-        if (!qtiProcessing.isBaseTypeNumeric(expression.getBaseType())) {
-          throw new QtiValidationException('Expression must be a numeric base-type')
-        }
         if (expression.getCardinality() !== 'single') {
           throw new QtiValidationException('Expression must be of cardinality "single"')
         }
@@ -200,6 +197,11 @@ export default {
           this.setValue(qtiProcessing.nullValue())
           console.log('[EqualRounded][Exp1][Exp2][Value]', (firstValue === null ? null : firstValue.valueOf()), (secondValue === null ? null : secondValue.valueOf()), this.getValue())
           return this.getValue()
+        }
+
+        if (!qtiProcessing.isBaseTypeNumeric(this.expressions[0].getBaseType()) ||
+            !qtiProcessing.isBaseTypeNumeric(this.expressions[1].getBaseType())) {
+          throw new QtiEvaluationException('Expressions must be a numeric base-type')
         }
 
         // 2. Compare the rounded expressions

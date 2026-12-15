@@ -115,7 +115,14 @@ export default {
           throw new QtiValidationException('Expression must be of cardinality="record"')
         }
         // The expression node is a record.  Get a base-type for this Field.
-        this.setBaseType(this.processFieldBaseType(expression))
+        const baseType = this.processFieldBaseType(expression)
+
+        // Display a warning if we can't determine a base-type
+        if (baseType === null) {
+          console.log(`[QtiValidationWarning][FieldValue][${this.fieldIdentifier}][Unable to validate base-type]`)
+        }
+
+        this.setBaseType(baseType)
       } else {
         throw new QtiValidationException('Must have exactly one Expression node')
       }
@@ -133,6 +140,7 @@ export default {
       switch (node.$vnode.componentOptions.tag) {
         case 'qti-variable':
         case 'qti-correct':
+        case 'qti-default':
           return this.getFieldBaseTypeFromRecordVariable(node.$vnode.componentOptions.propsData.identifier)
         default:
           // What is the expression node ??
@@ -180,20 +188,20 @@ export default {
     evaluate () {
       try {
         // The expression should resolve to a Record
-        let value = this.expression.evaluate()
+        const recordValue = this.expression.evaluate()
 
-        if (qtiProcessing.isNullValue(value)) {
+        if (this.expression.getCardinality() !== 'record') {
+          throw new QtiEvaluationException('qti-field-value expression is not cardinality="record"')
+        }
+
+        if (qtiProcessing.isNullValue(recordValue)) {
           console.log('[FieldValue][' + this.fieldIdentifier + ']', null)
           this.setValue(qtiProcessing.nullValue())
           return this.getValue()
         }
 
-        if (value.getCardinality() !== 'record') {
-          throw new QtiEvaluationException('qti-field-value expression is not cardinality="record"')
-        }
-
         // Get the field value component from the record hashmap
-        let fieldValue = value.get(this.fieldIdentifier)
+        let fieldValue = recordValue.get(this.fieldIdentifier)
 
         // Will be undefined if record does not have the field
         if (typeof fieldValue === 'undefined') {
@@ -202,6 +210,8 @@ export default {
           return this.getValue()
         }
 
+        // Set the baseType at evaluation time.
+        this.setBaseType(fieldValue.getBaseType())
         this.setValue(fieldValue.getValue())
         console.log('[FieldValue][' + this.fieldIdentifier + ']', this.getValue())
         return this.getValue()
