@@ -751,7 +751,7 @@ export default class QtiProcessing {
         return result
 
       case 'point':
-        result[baseType] = value.split(' ').map(Number)
+        result[baseType] = (value) => value.split(' ').map(Number)
         return result
 
       case 'directedPair':
